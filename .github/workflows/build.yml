@@ -1,0 +1,36 @@
+name: build
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # git height drives the version
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet format --verify-no-changes
+      - run: dotnet test -c Release
+      - name: Package
+        run: |
+          mkdir -p dist/addons/counterstrikesharp/plugins/HNSFreeze
+          cp src/HNSFreeze/bin/Release/net8.0/HNSFreeze.dll dist/addons/counterstrikesharp/plugins/HNSFreeze/
+          (cd dist && zip -r ../HNSFreeze.zip addons)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HNSFreeze
+          path: HNSFreeze.zip
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: HNSFreeze.zip
