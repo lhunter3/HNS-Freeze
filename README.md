@@ -1,70 +1,55 @@
 # CS2 HNS Freeze
 
-HNS Freeze is a C# plugin for CounterStrikeSharp that brings back the classic Grenade Freeze for Hide and Seek (HNS) in CS2.
-
-It's designed for HNS gameplay but can be easily set up for Zombie Escape mode.
+CounterStrikeSharp plugin that brings back the classic freeze grenade for Hide and Seek (HNS) in CS2. Also usable for Zombie Escape by swapping the teams.
 
 ## Features
-- Freeze Grenade (Decoy)
-- No Flash
-- No Smoke
+- Freeze grenade: a detonating decoy freezes every player of the configured team inside the radius, with a ring showing the area.
+- No flash for the configured team.
+- No smoke (optional).
 
-
-## Preview 
+## Preview
 <img src='https://github.com/lhunter3/HNS-Freeze/assets/80433013/a33ad647-71a9-41ca-a831-e6a8779258a0' width='400'>
 
-
-## Progress
-- [x] Decoy Freeze (Configurable time,radius and targetted team)
-- [X] Freeze Area Effect Similar to CSGO
-- [x] No Flash (Configurable targetted team)
-- [x] No Smoke
-- [x] Config 
-- [ ] Knife Attack Cooldown (HNS)
-- [ ] Decoy Freeze Player Tint Effect (ie blue player when frozen)
-
-
-
 ## Installation
-Download the zip file from the latest release, and extract the contents into your `counterstrikesharp/plugins` directory.
+1. Download the latest release (or the `HNSFreeze` artifact from the Build workflow).
+2. Extract so the DLL ends up at `addons/counterstrikesharp/plugins/HNSFreeze/HNSFreeze.dll`.
+3. Start the server once; the config is generated at `addons/counterstrikesharp/configs/plugins/HNSFreeze/HNSFreeze.json`.
 
-#### config.json
-Plugin must be reloaded for config changes to take effect.
+Requires CounterStrikeSharp API 298 or newer.
 
-#### CONFIG FOR HNS
+## Configuration
+Teams: `2` = Terrorist, `3` = Counter-Terrorist. Times in seconds, distances in game units.
+
+| Key | Default | Description |
+|---|---|---|
+| `FreezeEnabled` | `true` | Decoys act as freeze grenades. When `false`, decoys behave normally. |
+| `FreezeTeam` | `3` | Team frozen by the grenade. |
+| `FreezeDuration` | `4` | Freeze length. A second grenade restarts the timer. |
+| `FreezeRadius` | `200` | Freeze radius around the detonation point. |
+| `FreezeInvulnerable` | `true` | Frozen players take no damage. |
+| `FreezeAnnounce` | `true` | Announce frozen players in chat. |
+| `RingSegments` | `64` | Beam segments in the freeze ring. `0` disables the ring. |
+| `RingWidth` | `4` | Beam width of the ring. |
+| `NoFlashEnabled` | `true` | Flashbangs do not blind `NoFlashTeam`. |
+| `NoFlashTeam` | `2` | Team immune to flashbangs. |
+| `NoSmokeEnabled` | `false` | Remove smoke grenades on detonation. |
+
+Zombie Escape: set `FreezeTeam` to `2` and `NoFlashTeam` to `3`.
+
+Reload without restarting: `css_hnsfreeze_reload` (requires `@css/config`). An invalid config is rejected and the previous one is kept.
+
+### Migrating from 0.0.x
+The old `plugins/HNSFreeze/config.json` is no longer read. Key changes:
+`FreezeTime` -> `FreezeDuration`, `DisableFreeze: 0/1` -> `FreezeEnabled: true/false`, `DisableNoFlash` -> `NoFlashEnabled`, `DisableSmoke` -> `NoSmokeEnabled` (all inverted).
+
+## Building
 ```
-{
-  "HELP": "Team 2 is Terrorist, Team 3 is CT, Time is in seconds, Radius in units",
-  "FreezeTeam": 3,
-  "FreezeTime": 4,
-  "FreezeRadius": 200,
-  "DisableFreeze": 0,
-  "NoFlashTeam": 2,
-  "DisableNoFlash": 0,
-  "DisableSmoke":  0
-}
+dotnet build src/HNSFreeze.csproj -c Release
 ```
 
-#### CONFIG FOR ZOMBIES
-```
-{
-  "HELP": "Team 2 is Terrorist, Team 3 is CT, Time is in seconds, Radius in units",
-  "FreezeTeam": 2,
-  "FreezeTime": 4,
-  "FreezeRadius": 200,
-  "DisableFreeze": 0,
-  "NoFlashTeam": 3,
-  "DisableNoFlash": 0,
-  "DisableSmoke":  0
-}
-```
+## Roadmap
+- [ ] Knife attack cooldown (HNS)
+- [ ] Frozen player tint
 
-
-## Setup for local development
-Update the CounterStrikeSharp Nuget package if needed. 
-
-## Issues 
-Create issues with any issues you encounter!
-
-## Contribution
-I am unaware of any other HNS related plugins in the works. For now I am simply focused on delivering the essential barebones features. Please feel free to create a pull request or suggest some features I am overlooking. 
+## Issues and contributions
+Open an issue or a pull request.
