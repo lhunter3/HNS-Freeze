@@ -26,42 +26,74 @@ It's designed for HNS gameplay but can be easily set up for Zombie Escape mode.
 
 
 ## Installation
-Download the zip file from the latest release, and extract the contents into your `counterstrikesharp/plugins` directory.
+Download `HNSFreeze.zip` from the latest release and extract it into your server's `game/csgo` directory.
+The plugin is installed to `addons/counterstrikesharp/plugins/HNSFreeze/`.
 
-#### config.json
-Plugin must be reloaded for config changes to take effect.
+Requires CounterStrikeSharp API version 298 or newer.
 
-#### CONFIG FOR HNS
-```
+## Configuration
+On first load CounterStrikeSharp generates
+`addons/counterstrikesharp/configs/plugins/HNSFreeze/HNSFreeze.json`.
+Reload the plugin (`css_plugins reload HNSFreeze`) after editing it.
+Invalid values are corrected and reported in the server log.
+
+| Key | Type | Default | Description |
+| --- | --- | --- | --- |
+| `FreezeEnabled` | bool | `true` | Decoys freeze players inside the radius. |
+| `FreezeTeam` | int | `3` | Team frozen by decoys (2 = T, 3 = CT). |
+| `FreezeTime` | float | `4` | Freeze duration in seconds. |
+| `FreezeRadius` | float | `200` | Freeze radius in units (minimum 32). |
+| `FreezeRingSegments` | int | `360` | Beams used to draw the zone (8-360). Lower values use fewer entities. |
+| `NoFlashEnabled` | bool | `true` | `NoFlashTeam` is immune to flashbangs. |
+| `NoFlashTeam` | int | `2` | Team immune to flashbangs (2 = T, 3 = CT). |
+| `RemoveSmoke` | bool | `false` | Remove smoke grenades on detonation. |
+| `ConfigVersion` | int | `2` | Managed by the plugin. |
+
+#### Config for HNS (default)
+```json
 {
-  "HELP": "Team 2 is Terrorist, Team 3 is CT, Time is in seconds, Radius in units",
+  "FreezeEnabled": true,
   "FreezeTeam": 3,
   "FreezeTime": 4,
   "FreezeRadius": 200,
-  "DisableFreeze": 0,
+  "FreezeRingSegments": 360,
+  "NoFlashEnabled": true,
   "NoFlashTeam": 2,
-  "DisableNoFlash": 0,
-  "DisableSmoke":  0
+  "RemoveSmoke": false,
+  "ConfigVersion": 2
 }
 ```
 
-#### CONFIG FOR ZOMBIES
+#### Config for Zombies
+Swap the teams: `"FreezeTeam": 2` and `"NoFlashTeam": 3`.
+
+#### Migrating from 0.0.x
+The config moved from `plugins/HNSFreeze/config.json` to the CounterStrikeSharp config directory, and
+the `Disable*` integer flags were replaced by booleans:
+`DisableFreeze: 1` -> `FreezeEnabled: false`, `DisableNoFlash: 1` -> `NoFlashEnabled: false`,
+`DisableSmoke: 1` -> `RemoveSmoke: true`. `FreezeTime` now accepts fractional seconds.
+
+## Development
+Requires the .NET 8 SDK.
+
 ```
-{
-  "HELP": "Team 2 is Terrorist, Team 3 is CT, Time is in seconds, Radius in units",
-  "FreezeTeam": 2,
-  "FreezeTime": 4,
-  "FreezeRadius": 200,
-  "DisableFreeze": 0,
-  "NoFlashTeam": 3,
-  "DisableNoFlash": 0,
-  "DisableSmoke":  0
-}
+dotnet build -c Release
+dotnet test
+dotnet format --verify-no-changes
 ```
 
+| Path | Purpose |
+| --- | --- |
+| `src/HNSFreeze/HNSFreezePlugin.cs` | Plugin entry point; registers listeners and game events. |
+| `src/HNSFreeze/PluginConfig.cs` | Configuration schema and validation. |
+| `src/HNSFreeze/FreezeService.cs` | Applies and releases the freeze on player pawns. |
+| `src/HNSFreeze/FreezeTracker.cs` | Engine-independent freeze expiry tracking (unit tested). |
+| `src/HNSFreeze/FreezeZone.cs` | Engine-independent zone geometry (unit tested). |
+| `src/HNSFreeze/FreezeZoneRenderer.cs` | Draws the zone ring with beam entities. |
+| `tests/HNSFreeze.Tests` | xUnit tests. |
 
-## Setup for local development
-Update the CounterStrikeSharp Nuget package if needed. 
+CI (`.github/workflows/build.yml`) checks formatting, builds, tests and packages `HNSFreeze.zip`;
+pushing a `v*` tag publishes a release.
 
 ## Issues 
 Create issues with any issues you encounter!
