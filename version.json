@@ -1,16 +1,4 @@
 {
-  "$schema": "https://raw.githubusercontent.com/dotnet/Nerdbank.GitVersioning/main/src/NerdBank.GitVersioning/version.schema.json",
   "version": "0.1",
-  "assemblyVersion": {
-    "precision": "build"
-  },
-  "publicReleaseRefSpec": [
-    "^refs/heads/master$",
-    "^refs/tags/v\\d+\\.\\d+"
-  ],
-  "cloudBuild": {
-    "buildNumber": {
-      "enabled": true
-    }
-  }
+  "assemblyVersion": { "precision": "build" }
 }

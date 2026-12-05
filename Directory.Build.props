@@ -2,22 +2,14 @@
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
-    <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
-    <Deterministic>true</Deterministic>
-
-    <Authors>lhunter3</Authors>
-  </PropertyGroup>
-
-  <PropertyGroup>
     <CounterStrikeSharpVersion>1.0.298</CounterStrikeSharpVersion>
   </PropertyGroup>
 
-  <!-- Version is computed from version.json + git commit height (auto-incrementing patch). -->
+  <!-- Version = version.json major.minor + git commit height. -->
   <ItemGroup>
     <PackageReference Include="Nerdbank.GitVersioning" Version="3.7.115" PrivateAssets="all" />
   </ItemGroup>

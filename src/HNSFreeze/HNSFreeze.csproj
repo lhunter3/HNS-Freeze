@@ -1,18 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <AssemblyName>HNSFreeze</AssemblyName>
-    <RootNamespace>HNSFreeze</RootNamespace>
-    <!-- Emit only the plugin assembly; CounterStrikeSharp.API is provided by the server. -->
+    <!-- Ship only HNSFreeze.dll; CounterStrikeSharp.API is provided by the server. -->
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="CounterStrikeSharp.API" Version="$(CounterStrikeSharpVersion)" ExcludeAssets="runtime" />
-  </ItemGroup>
-
-  <ItemGroup>
     <InternalsVisibleTo Include="HNSFreeze.Tests" />
   </ItemGroup>
 

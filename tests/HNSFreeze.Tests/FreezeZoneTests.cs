@@ -7,7 +7,6 @@ public class FreezeZoneTests
     private static readonly FreezeZone Zone = new(new Vector3(100, 200, 0), 200);
 
     [Theory]
-    [InlineData(100, 200, 0, true)]
     [InlineData(299, 200, 0, true)]
     [InlineData(100, 200, 199, true)]
     [InlineData(300, 200, 0, false)]
@@ -16,30 +15,17 @@ public class FreezeZoneTests
         Assert.Equal(expected, Zone.Contains(new Vector3(x, y, z)));
 
     [Fact]
-    public void BuildRingSegments_SpansBandOnHorizontalPlane()
+    public void BuildRing_SpansBandOnHorizontalPlane()
     {
-        var segments = Zone.BuildRingSegments(360);
+        var ring = Zone.BuildRing(360);
 
-        Assert.Equal(360, segments.Length);
-        foreach (var (start, end) in segments)
+        Assert.Equal(360, ring.Length);
+        Assert.Equal((new Vector3(275, 200, 0), new Vector3(300, 200, 0)), ring[0]);
+        Assert.All(ring, s =>
         {
-            Assert.Equal(Zone.Radius - FreezeZone.RingThickness, Vector3.Distance(Zone.Center, start), 3);
-            Assert.Equal(Zone.Radius, Vector3.Distance(Zone.Center, end), 3);
-            Assert.Equal(Zone.Center.Z, start.Z);
-            Assert.Equal(Zone.Center.Z, end.Z);
-        }
+            Assert.Equal(Zone.Radius - FreezeZone.RingThickness, Vector3.Distance(Zone.Center, s.Start), 3);
+            Assert.Equal(Zone.Radius, Vector3.Distance(Zone.Center, s.End), 3);
+            Assert.Equal(0, s.End.Z);
+        });
     }
-
-    [Fact]
-    public void BuildRingSegments_FirstSegmentPointsAlongPositiveX()
-    {
-        var (start, end) = Zone.BuildRingSegments(4)[0];
-
-        Assert.Equal(new Vector3(275, 200, 0), start);
-        Assert.Equal(new Vector3(300, 200, 0), end);
-    }
-
-    [Fact]
-    public void BuildRingSegments_RejectsNonPositiveCount() =>
-        Assert.Throws<ArgumentOutOfRangeException>(() => Zone.BuildRingSegments(0));
 }

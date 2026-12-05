@@ -3,115 +3,96 @@ using CounterStrikeSharp.API.Core;
 
 namespace HNSFreeze;
 
-/// <summary>
-/// Applies and releases the freeze effect on player pawns.
-/// </summary>
+/// <summary>Tracks frozen players by slot and locks their movement every tick until the freeze expires.</summary>
 internal sealed class FreezeService
 {
-    // Movement-lock values; the lock is re-applied every tick while a player is frozen.
-    private const float LockedVelocity = -999999f;
-    private const float LockedFriction = 999999f;
-    private const float ReleasedVelocity = 1f;
-    private const float ReleasedFriction = 1f;
+    private readonly Dictionary<int, float> _frozenUntil = [];
+    private readonly List<int> _released = [];
 
-    private readonly FreezeTracker _tracker = new();
-    private readonly List<int> _expiredBuffer = [];
-    private readonly List<int> _invalidBuffer = [];
+    /// <summary>Freezes a player; never shortens an active freeze.</summary>
+    public void Freeze(int slot, float duration)
+    {
+        var until = Server.CurrentTime + duration;
+        if (!_frozenUntil.TryGetValue(slot, out var current) || until > current)
+        {
+            _frozenUntil[slot] = until;
+        }
+    }
 
-    public void Freeze(CCSPlayerController player, float duration) =>
-        _tracker.Freeze(player.Slot, Server.CurrentTime + duration);
-
-    /// <summary>Called every server tick.</summary>
     public void OnTick()
     {
-        if (_tracker.Count == 0)
+        if (_frozenUntil.Count == 0)
         {
             return;
         }
 
-        _expiredBuffer.Clear();
-        _tracker.RemoveExpired(Server.CurrentTime, _expiredBuffer);
-        foreach (var slot in _expiredBuffer)
+        var now = Server.CurrentTime;
+        foreach (var (slot, until) in _frozenUntil)
         {
-            Release(GetAlivePawn(slot));
-        }
-
-        _invalidBuffer.Clear();
-        foreach (var slot in _tracker.Slots)
-        {
-            var pawn = GetAlivePawn(slot);
-            if (pawn is null)
+            var pawn = GetPawn(slot, out var alive);
+            if (pawn is not null && alive && until > now)
             {
-                _invalidBuffer.Add(slot);
+                Lock(pawn, now);
                 continue;
             }
 
-            Lock(pawn);
+            if (pawn is not null)
+            {
+                Unlock(pawn);
+            }
+
+            _released.Add(slot);
         }
 
-        // Players who died or left while frozen are dropped so they do not respawn frozen.
-        foreach (var slot in _invalidBuffer)
+        foreach (var slot in _released)
         {
-            _tracker.Remove(slot);
+            _frozenUntil.Remove(slot);
         }
+
+        _released.Clear();
     }
 
-    /// <summary>Releases a single player, e.g. on disconnect.</summary>
     public void Release(int slot)
     {
-        if (_tracker.Remove(slot))
+        if (_frozenUntil.Remove(slot) && GetPawn(slot, out _) is { } pawn)
         {
-            Release(GetAlivePawn(slot));
+            Unlock(pawn);
         }
     }
 
-    /// <summary>Releases every frozen player.</summary>
     public void ReleaseAll()
     {
-        foreach (var slot in _tracker.Slots)
+        foreach (var slot in _frozenUntil.Keys)
         {
-            Release(GetAlivePawn(slot));
+            if (GetPawn(slot, out _) is { } pawn)
+            {
+                Unlock(pawn);
+            }
         }
 
-        _tracker.Clear();
+        _frozenUntil.Clear();
     }
 
-    private static CCSPlayerPawn? GetAlivePawn(int slot)
+    private static CCSPlayerPawn? GetPawn(int slot, out bool alive)
     {
         var player = Utilities.GetPlayerFromSlot(slot);
-        if (player is not { IsValid: true, PawnIsAlive: true })
-        {
-            return null;
-        }
-
-        var pawn = player.PlayerPawn.Value;
-        return pawn is { IsValid: true } ? pawn : null;
+        alive = player is { IsValid: true, PawnIsAlive: true };
+        return player is { IsValid: true } && player.PlayerPawn.Value is { IsValid: true } pawn ? pawn : null;
     }
 
-    private static void Lock(CCSPlayerPawn pawn)
+    private static void Lock(CCSPlayerPawn pawn, float now)
     {
-        var velocity = pawn.Velocity;
-        velocity.X = LockedVelocity;
-        velocity.Y = LockedVelocity;
-        velocity.Z = LockedVelocity;
-        pawn.Friction = LockedFriction;
+        pawn.Velocity.X = pawn.Velocity.Y = pawn.Velocity.Z = -999999f;
+        pawn.Friction = 999999f;
         pawn.MoveType = MoveType_t.MOVETYPE_CUSTOM;
-        pawn.MoveDoneTime = Server.CurrentTime;
+        pawn.MoveDoneTime = now;
         pawn.TakesDamage = false;
     }
 
-    private static void Release(CCSPlayerPawn? pawn)
+    private static void Unlock(CCSPlayerPawn pawn)
     {
-        if (pawn is null)
-        {
-            return;
-        }
-
-        var velocity = pawn.Velocity;
-        velocity.X = ReleasedVelocity;
-        velocity.Y = ReleasedVelocity;
-        velocity.Z = ReleasedVelocity;
-        pawn.Friction = ReleasedFriction;
+        pawn.Velocity.X = pawn.Velocity.Y = pawn.Velocity.Z = 1f;
+        pawn.Friction = 1f;
         pawn.MoveType = MoveType_t.MOVETYPE_WALK;
         pawn.TakesDamage = true;
     }
