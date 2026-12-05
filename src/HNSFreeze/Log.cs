@@ -5,8 +5,14 @@ namespace HNSFreeze;
 /// <summary>Source-generated, allocation-free log messages.</summary>
 internal static partial class Log
 {
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Config version {Version} is older than {Current}; delete the file to regenerate it with new options.")]
-    public static partial void OutdatedConfig(ILogger logger, int version, int current);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Config written to {Path}")]
+    public static partial void ConfigWritten(ILogger logger, string path);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Imported legacy config {Path}")]
+    public static partial void LegacyConfigImported(ILogger logger, string path);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Config file {Path} could not be read or written")]
+    public static partial void ConfigIoFailed(ILogger logger, string path, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Config: {Issue}")]
     public static partial void ConfigIssue(ILogger logger, string issue);

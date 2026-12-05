@@ -32,10 +32,26 @@ The plugin is installed to `addons/counterstrikesharp/plugins/HNSFreeze/`.
 Requires CounterStrikeSharp API version 298 or newer.
 
 ## Configuration
-On first load CounterStrikeSharp generates
-`addons/counterstrikesharp/configs/plugins/HNSFreeze/HNSFreeze.json`.
-Reload the plugin (`css_plugins reload HNSFreeze`) after editing it.
-Invalid values are corrected and reported in the server log.
+Settings live in `addons/counterstrikesharp/configs/plugins/HNSFreeze/HNSFreeze.json`. The file is managed automatically:
+
+- Created with defaults on first load.
+- On every load, settings missing from the file are added with their defaults and `ConfigVersion` is upgraded. Values already in the file are kept.
+- A 0.0.x `plugins/HNSFreeze/config.json` is imported once and renamed to `config.json.migrated`.
+- Invalid values are corrected, reported in the server log and written back.
+
+Values in the file are the defaults the plugin starts with. Changes made in game with the commands below apply immediately and are saved to the file, so they become the new defaults.
+
+### Commands
+All commands require the `@css/config` permission and work from the server console or in game.
+
+| Command | Description |
+| --- | --- |
+| `css_freeze_config` | List all settings and current values. |
+| `css_freeze_set <setting> <value>` | Change a setting live and save it as the default. Example: `css_freeze_set FreezeTime 3.5`. |
+| `css_freeze_reset <setting\|all>` | Restore a setting, or all settings, to the built-in default and save. |
+| `css_freeze_reload` | Re-read the config file after editing it by hand. |
+
+Setting names are case-insensitive. Booleans accept `true/false`, `1/0`, `on/off`. Teams accept `2`/`T` or `3`/`CT`.
 
 | Key | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -68,8 +84,7 @@ Invalid values are corrected and reported in the server log.
 Swap the teams: `"FreezeTeam": 2` and `"NoFlashTeam": 3`.
 
 #### Migrating from 0.0.x
-The config moved from `plugins/HNSFreeze/config.json` to the CounterStrikeSharp config directory, and
-the `Disable*` integer flags were replaced by booleans:
+Automatic. The old `config.json` is imported on first load:
 `DisableFreeze: 1` -> `FreezeEnabled: false`, `DisableNoFlash: 1` -> `NoFlashEnabled: false`,
 `DisableSmoke: 1` -> `RemoveSmoke: true`. `FreezeTime` now accepts fractional seconds.
 
@@ -86,11 +101,19 @@ dotnet format --verify-no-changes
 | --- | --- |
 | `src/HNSFreeze/HNSFreezePlugin.cs` | Plugin entry point; registers listeners and game events. |
 | `src/HNSFreeze/PluginConfig.cs` | Configuration schema and validation. |
+| `src/HNSFreeze/ConfigStore.cs` | Config file upgrade, legacy import and atomic save (unit tested). |
+| `src/HNSFreeze/ConfigEditor.cs` | Get/set/reset settings by key for in-game commands (unit tested). |
 | `src/HNSFreeze/FreezeService.cs` | Applies and releases the freeze on player pawns. |
 | `src/HNSFreeze/FreezeTracker.cs` | Engine-independent freeze expiry tracking (unit tested). |
 | `src/HNSFreeze/FreezeZone.cs` | Engine-independent zone geometry (unit tested). |
 | `src/HNSFreeze/FreezeZoneRenderer.cs` | Draws the zone ring with beam entities. |
 | `tests/HNSFreeze.Tests` | xUnit tests. |
+
+### Versioning
+The version is computed automatically by [Nerdbank.GitVersioning](https://github.com/dotnet/Nerdbank.GitVersioning):
+`version.json` holds `major.minor`, and the patch number is the git commit height, so it increments on every commit.
+To start a new minor or major version, edit `version.json`. Builds need full git history (CI uses `fetch-depth: 0`).
+Builds from branches other than `master` or `v*` tags get a `-g<commit>` suffix in the informational version.
 
 CI (`.github/workflows/build.yml`) checks formatting, builds, tests and packages `HNSFreeze.zip`;
 pushing a `v*` tag publishes a release.
