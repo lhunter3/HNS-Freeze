@@ -1,0 +1,6 @@
+{
+  "prefix": "{default}[{lightblue}Freeze{default}]",
+  "frozen": "{green}{0}{default} frozen for {red}{1}{default} seconds.",
+  "frozen.self": "You are frozen for {0} seconds!",
+  "reload.done": "[HNS Freeze] Configuration reloaded."
+}
